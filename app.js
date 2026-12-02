@@ -27,6 +27,19 @@ function syncMotion() {
 }
 syncMotion();
 motionQuery.addEventListener('change', syncMotion);
+
+// An optical highlight follows the mouse across individual action buttons.
+// Coarse pointers and visitors who pause motion keep the static highlight.
+const highlightPreference = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (prefers-reduced-transparency: no-preference)');
+for (const action of $$('.button.glass, .hero-actions .text-link.glass')) {
+  action.addEventListener('pointermove', event => {
+    if (motionPaused || !highlightPreference.matches || event.pointerType !== 'mouse') return;
+    const bounds = action.getBoundingClientRect();
+    const progress = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+    action.style.setProperty('--glint-x', `${Math.round(10 + progress * 80)}%`);
+  });
+  action.addEventListener('pointerleave', () => action.style.removeProperty('--glint-x'));
+}
 $('#motion-toggle').addEventListener('click', () => {
   if (motionPaused) { userMotionEnabled = true; userPaused = false; }
   else { userMotionEnabled = false; userPaused = true; }
