@@ -22,7 +22,7 @@ function syncMotion() {
   control.setAttribute('aria-pressed', String(motionPaused));
   control.setAttribute('aria-label', motionPaused ? 'Spustit animace' : 'Pozastavit animace');
   control.disabled = forcedReduce;
-  $('.pause-symbol', control).textContent = motionPaused ? '▷' : 'Ⅱ';
+  control.textContent = motionPaused ? 'Spustit animace' : 'Pozastavit animace';
   wakeTunnel();
 }
 syncMotion();
@@ -73,48 +73,7 @@ if ('IntersectionObserver' in window) {
     if (entry.isIntersecting) { entry.target.classList.add('visible'); revealObserver.unobserve(entry.target); }
   }), { threshold: .08, rootMargin: '0px 0px -24px 0px' });
   reveals.forEach(element => revealObserver.observe(element));
-  $$('.service-card').forEach((card, index) => card.style.setProperty('--reveal-delay', `${(index % 3) * .055}s`));
 } else reveals.forEach(element => element.classList.add('visible'));
-
-const serviceDetails = {
-  web: { title: 'Weby & e-shopy', description: 'Digitální prostor, ve kterém vaše značka vynikne. Od struktury a vizuálního návrhu po funkční web nebo obchod, který zákazníkům usnadní cestu.', items: ['Webové stránky na míru', 'E-shopy a nákupní proces', 'Integrace platebních bran', 'Responzivní design pro všechna zařízení'], interest: 'Web / e-shop' },
-  software: { title: 'Aplikace & software', description: 'Nástroje, které se přizpůsobí vašemu fungování. Navrhujeme a vyvíjíme řešení pro každodenní práci, komunikaci i přehled o vašem byznysu.', items: ['CRM a interní systémy', 'Zákaznické a firemní portály', 'Aplikace na míru', 'Propojení a zjednodušení procesů'], interest: 'Aplikace' },
-  strategy: { title: 'Strategie & marketing', description: 'Jasný směr pro vaši značku. Propojíme obchodní cíle s komunikací, která osloví relevantní publikum a dá jednotlivým aktivitám společný smysl.', items: ['Marketingová strategie', 'Správa a obsah sociálních sítí', 'PR a media relations', 'Plánování komunikace značky'], interest: 'Marketing' },
-  production: { title: 'Foto & video', description: 'Přesvědčivý příběh začíná silným obrazem. Připravíme vizuální obsah pro prezentaci značky, produkty, web i sociální sítě.', items: ['Fotografie pro značky a produkty', 'Videoprodukce', 'Vizuální obsah pro digitální komunikaci', 'Zpracování a příprava výstupů'], interest: 'Obsah' },
-  seo: { title: 'SEO & copywriting', description: 'Slova, která mají co říct. Pomáháme zákazníkům najít vaši značku a porozumět její nabídce — ve vyhledávačích, odpovědích AI i na vašem webu.', items: ['Optimalizace pro vyhledávače', 'Viditelnost ve vyhledávání s AI', 'Texty pro web a komunikaci značky', 'Obsah s jasnou strukturou a sdělením'], interest: 'Marketing' },
-  hosting: { title: 'Hosting & IT', description: 'Dobré digitální řešení potřebuje spolehlivé zázemí. Pomůžeme s provozem, technickou podporou i dalším rozvojem vaší infrastruktury.', items: ['Webhosting', 'IT infrastruktura', 'Technická podpora', 'Péče o digitální řešení'], interest: 'Něco dalšího' }
-};
-const dialog = $('#service-dialog');
-let activeService = null;
-$$('.service-card').forEach(card => card.addEventListener('click', () => {
-  activeService = serviceDetails[card.dataset.service];
-  $('#dialog-title').textContent = activeService.title;
-  $('#dialog-description').textContent = activeService.description;
-  $('#dialog-items').replaceChildren(...activeService.items.map(text => { const li = document.createElement('li'); li.textContent = text; return li; }));
-  dialog.showModal();
-  document.body.classList.add('modal-open');
-}));
-$('.dialog-close').addEventListener('click', () => dialog.close());
-dialog.addEventListener('close', () => document.body.classList.remove('modal-open'));
-dialog.addEventListener('click', event => {
-  if (event.target !== dialog) return;
-  const bounds = dialog.getBoundingClientRect();
-  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
-});
-$('#dialog-contact').addEventListener('click', () => {
-  if (activeService) $$('input[name="interest"]').forEach(input => { if (input.value === activeService.interest) input.checked = true; });
-  dialog.close();
-});
-$$('.filter').forEach(button => button.addEventListener('click', () => {
-  $$('.filter').forEach(filter => { const active = filter === button; filter.classList.toggle('active', active); filter.setAttribute('aria-pressed', String(active)); });
-  let count = 0;
-  $$('.service-card').forEach(card => {
-    const visible = button.dataset.filter === 'all' || card.dataset.category.split(' ').includes(button.dataset.filter);
-    card.hidden = !visible;
-    if (visible) { count++; card.classList.add('visible'); if (!motionPaused) card.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 350, easing: 'cubic-bezier(.16,1,.3,1)' }); }
-  });
-  $('#filter-status').textContent = `Zobrazeno služeb: ${count}.`;
-}));
 
 let stepAnimation = null;
 $$('[data-step]').forEach(button => button.addEventListener('click', () => {
@@ -163,7 +122,7 @@ async function createTunnel() {
   const host = $('#tunnel');
   const canvas = $('#tunnel-canvas');
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: 'low-power' });
-  if (!gl) { $('#motion-toggle').disabled = true; return; }
+  if (!gl) { useTunnelFallback(); return; }
   const vertexSource = `attribute vec2 aPosition; attribute vec2 aUv; varying vec2 vUv; varying float vScreen; void main(){ vUv=aUv; vScreen=aPosition.x; gl_Position=vec4(aPosition,0.,1.); }`;
   const fragmentSource = `precision mediump float;
     uniform sampler2D uImage; uniform float uVelocity; varying vec2 vUv; varying float vScreen;
@@ -206,7 +165,7 @@ async function createTunnel() {
     image.src = `assets/concept-${name}.svg`;
   })));
   let width = 1, height = 1, offset = .15, target = .15, last = 0, raf = 0;
-  let inView = true, hovering = false, dragging = false, dragStart = 0, previousX = 0, moved = false, lastInput = 0;
+  let inView = true, dragging = false, dragStart = 0, previousX = 0, moved = false, lastInput = -Infinity;
   let pointerId = null;
   function resize() {
     const rect = host.getBoundingClientRect(); width = rect.width; height = rect.height;
@@ -221,8 +180,8 @@ async function createTunnel() {
     const whole = Math.floor(offset), fraction = offset - whole;
     const mobile = width < 600;
     const spacing = mobile ? .235 : .171;
-    const baseHeight = mobile ? .23 : .40;
-    const curveHeight = mobile ? .48 : .54;
+    const baseHeight = mobile ? .52 : .60;
+    const curveHeight = mobile ? .33 : .31;
     const gap = 3.3 / width;
     const project = u => u * (.86 + .14 * u * u);
     for (let i = -9; i <= 9; i++) {
@@ -242,22 +201,18 @@ async function createTunnel() {
   function frame(time) {
     raf = 0;
     const delta = Math.min(last ? (time-last)/1000 : 1/60, .05); last = time;
-    if (!motionPaused && !hovering && !dragging && time-lastInput > 1500 && inView) target -= delta * .10;
+    if (!motionPaused && !dragging && time-lastInput > 1500 && inView) target -= delta * .22;
     const difference = target-offset;
     offset += reduced ? difference : difference * (1 - Math.exp(-delta * (dragging ? 22 : 6.5)));
     draw(difference);
-    if (inView && !document.hidden && ((!motionPaused && !hovering) || Math.abs(target-offset) > .0001 || dragging)) raf = requestAnimationFrame(frame);
+    if (inView && !document.hidden && (!motionPaused || Math.abs(target-offset) > .0001 || dragging)) raf = requestAnimationFrame(frame);
   }
-  function wake() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function wake() { if (inView && !raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
   wakeTunnel = () => { if (motionPaused) target = offset; wake(); };
   function advance(amount) { target += amount; lastInput = performance.now(); if (reduced) offset = target; wake(); }
-  $('#tunnel-prev').addEventListener('click', () => advance(1));
-  $('#tunnel-next').addEventListener('click', () => advance(-1));
   host.addEventListener('keydown', event => {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); advance(event.key === 'ArrowLeft' ? 1 : -1); }
   });
-  host.addEventListener('pointerenter', () => { hovering = true; });
-  host.addEventListener('pointerleave', () => { hovering = false; if (!dragging) wake(); });
   host.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
     dragging = true; moved = false; dragStart = previousX = event.clientX; pointerId = event.pointerId;
@@ -282,10 +237,186 @@ async function createTunnel() {
   host.addEventListener('wheel', event => {
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) { event.preventDefault(); advance(-event.deltaX/150); }
   }, { passive: false });
-  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); cancelAnimationFrame(raf); host.classList.remove('ready'); });
+  canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(raf); raf = 0; inView = false; useTunnelFallback(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else wake(); });
   if ('IntersectionObserver' in window) new IntersectionObserver(entries => { inView = entries[0].isIntersecting; if (inView) wake(); else { cancelAnimationFrame(raf); raf=0; } }, { rootMargin: '100px' }).observe(host);
   new ResizeObserver(resize).observe(host);
   resize(); host.classList.add('ready'); wake();
 }
-createTunnel().catch(error => { console.warn('Galerie používá statickou variantu.', error.message); $('#motion-toggle').disabled = true; });
+function useTunnelFallback() {
+  const host = $('#tunnel');
+  host.classList.remove('ready');
+  host.removeAttribute('tabindex');
+  host.setAttribute('aria-label', 'Galerie grafických konceptů');
+}
+createTunnel().catch(() => useTunnelFallback());
+
+
+// Fine wave paths frame the opening scene. Redraw only when the canvas size changes.
+const field = $('.light-field');
+const paintField = () => {
+  const box = field.getBoundingClientRect();
+  const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+  field.width = Math.round(box.width * scale);
+  field.height = Math.round(box.height * scale);
+  const ctx = field.getContext('2d');
+  if (!ctx) return;
+  const w = box.width, h = box.height;
+  ctx.scale(scale, scale);
+  for (const side of [-1, 1]) {
+    ctx.save();
+    if (side === 1) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+    for (let strand = 0; strand < 106; strand++) {
+      const t = strand / 105, spread = Math.sin(t * Math.PI);
+      const gradient = ctx.createLinearGradient(0, h*.13, w*.34, h*.92);
+      gradient.addColorStop(0, 'rgba(185,240,248,' + (.11 + spread*.28) + ')');
+      gradient.addColorStop(.55, 'rgba(92,197,215,' + (.09 + spread*.19) + ')');
+      gradient.addColorStop(1, 'rgba(35,128,155,0)');
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = .58;
+      ctx.beginPath();
+      ctx.moveTo(-w*.035, h*(.047 + t*.48));
+      ctx.bezierCurveTo(w*(.10 + t*.01), h*(.47 - t*.14), w*(.22 - t*.10), h*(.77 + t*.04), w*(.37 - t*.07), h*(.91 + t*.12));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+};
+if ('ResizeObserver' in window) new ResizeObserver(paintField).observe(field);
+else { paintField(); window.addEventListener('resize', paintField); }
+
+(() => {
+  const section = document.getElementById('nabidka');
+  const dialog = document.getElementById('service-dialog');
+  if (!section || !dialog) return;
+
+  const offers = {
+    web: {
+      title: 'Weby a e-shopy',
+      description: 'Navrhneme strukturu webu, jeho vzhled i cestu zákazníka od prvního kliknutí k nákupu.',
+      items: ['Responzivní webové stránky na míru', 'E-shopy s katalogem a nákupním procesem', 'Integrace platebních bran do objednávky'],
+      interest: 'Web / e-shop'
+    },
+    software: {
+      title: 'Aplikace a IT',
+      description: 'Propojíme každodenní práci týmu v jednom systému a postaráme se o infrastrukturu, na které běží.',
+      items: ['Zakázkový vývoj aplikací, CRM a portálů', 'Hosting a správa serverů', 'Zabezpečení, technická podpora a údržba'],
+      interest: 'Aplikace'
+    },
+    growth: {
+      title: 'Strategie a marketing',
+      description: 'Podle obchodních cílů vybereme publikum, vhodné kanály a témata, která má značka komunikovat.',
+      items: ['Marketingová strategie a plán komunikace', 'Správa sociálních sítí', 'PR a vztahy s médii', 'Optimalizace pro vyhledávače a vyhledávání s AI'],
+      interest: 'Marketing'
+    },
+    content: {
+      title: 'Obsah a produkce',
+      description: 'Připravíme obraz i slova pro konkrétní použití, od produktové stránky po představení značky.',
+      items: ['Produktové, portrétní a reklamní fotografie', 'Videoprodukce pro kampaně, prezentace a sociální sítě', 'Copywriting pro weby, blogy, newslettery a PR články'],
+      interest: 'Obsah'
+    }
+  };
+  let selectedOffer;
+  section.querySelectorAll('[data-studio-service]').forEach(button => {
+    button.addEventListener('click', () => {
+      selectedOffer = offers[button.dataset.studioService];
+      dialog.querySelector('#dialog-title').textContent = selectedOffer.title;
+      dialog.querySelector('#dialog-description').textContent = selectedOffer.description;
+      dialog.querySelector('#dialog-items').replaceChildren(...selectedOffer.items.map(text => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        return item;
+      }));
+      dialog.showModal();
+      document.body.classList.add('modal-open');
+    });
+  });
+  dialog.querySelector('#dialog-contact').addEventListener('click', () => {
+    if (selectedOffer) {
+      const inputs = document.querySelectorAll('input[name="interest"]');
+      const interest = Array.from(inputs).find(input => input.value === selectedOffer.interest);
+      if (interest) {
+        interest.checked = true;
+        interest.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    dialog.close();
+  });
+  dialog.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    selectedOffer = null;
+    document.body.classList.remove('modal-open');
+  });
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  });
+})();
+
+(() => {
+  const catalogue = document.getElementById('prehled-projektu');
+  if (!catalogue) return;
+
+  const openCatalogueFor = hash => {
+    if (!hash.startsWith('#')) return;
+    const target = document.getElementById(hash.slice(1));
+    if (target === catalogue || (target && catalogue.contains(target))) catalogue.open = true;
+  };
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link) openCatalogueFor(link.hash);
+  });
+  window.addEventListener('hashchange', () => openCatalogueFor(location.hash));
+  openCatalogueFor(location.hash);
+})();
+
+const catalogueTools = $('#catalog-tools');
+const projectSearch = $('#project-query');
+const projectKind = $('#project-kind');
+const catalogueRows = $$('.catalog-row');
+const normalizeSearch = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('cs').trim();
+const searchEntries = catalogueRows.map(row => ({ row, text: normalizeSearch(row.textContent) }));
+function filterCatalogue() {
+  const query = normalizeSearch(projectSearch.value);
+  const kind = projectKind.value;
+  let matches = 0;
+  for (const { row, text } of searchEntries) {
+    row.hidden = !(text.includes(query) && (!kind || kind === row.dataset.kind));
+    if (!row.hidden) matches++;
+  }
+  $('#project-count').textContent = matches ? `Zobrazeno ${matches} z ${catalogueRows.length}` : 'Žádný projekt neodpovídá výběru.';
+}
+function revealLinkedProject(hash) {
+  const linked = catalogueRows.find(row => '#' + row.id === hash);
+  if (linked && linked.hidden) {
+    projectSearch.value = ''; projectKind.value = ''; filterCatalogue();
+    linked.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+}
+projectSearch.addEventListener('input', filterCatalogue);
+projectKind.addEventListener('change', filterCatalogue);
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#projekt-"]');
+  if (link) revealLinkedProject(link.hash);
+});
+window.addEventListener('hashchange', () => revealLinkedProject(location.hash));
+catalogueTools.hidden = false;
+filterCatalogue();
+
+for (const section of document.querySelectorAll('[data-ed-stories]')) {
+  const cases = Array.from(section.querySelectorAll('[data-ed-case]'));
+  const pagination = section.querySelector('[data-ed-pagination]');
+  if (cases.length < 2 || !pagination) continue;
+  let current = 0;
+  function showCase(index) {
+    current = (index + cases.length) % cases.length;
+    cases.forEach((card, position) => { card.hidden = position !== current; });
+  }
+  showCase(0);
+  pagination.hidden = false;
+  for (const button of pagination.querySelectorAll('[data-ed-move]')) {
+    button.addEventListener('click', () => showCase(current + Number(button.dataset.edMove)));
+  }
+}
