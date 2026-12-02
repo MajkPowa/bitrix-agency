@@ -94,9 +94,7 @@
 }
 
 .work-card--mijoli { --work-visual: #39483c; background: #17241f; }
-.work-card--wonderland { --work-visual: #53372e; background: #271d20; }
 .work-card--alexandra { --work-visual: #354458; background: #19212c; }
-.work-card--zoo { --work-visual: #2a463e; background: #122620; }
 
 .work-card-copy {
   display: flex;

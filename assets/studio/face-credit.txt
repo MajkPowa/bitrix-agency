@@ -1,0 +1,12 @@
+Infinite, 3D Head Scan by Lee Perry-Smith / Infinite-Realities
+Copyright I-R Entertainment Ltd.
+Based on a work at www.triplegangers.com.
+Licensed under Creative Commons Attribution 3.0 Unported.
+https://creativecommons.org/licenses/by/3.0/
+
+Mesh source and original notice:
+https://github.com/mrdoob/three.js/tree/r169/examples/models/gltf/LeePerrySmith
+https://raw.githubusercontent.com/mrdoob/three.js/r169/examples/models/gltf/LeePerrySmith/LeePerrySmith_License.txt
+
+The Bitrix Agency hero adapts this scan into an untextured, surface-sampled
+particle portrait. The same attribution applies to the static portrait preview.

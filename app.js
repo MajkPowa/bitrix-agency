@@ -10,7 +10,6 @@ let userMotionEnabled = params.get('motion') === 'full' && !forcedReduce;
 let userPaused = false;
 let reduced = motionQuery.matches || forcedReduce;
 let motionPaused = reduced;
-let wakeTunnel = () => {};
 
 function syncMotion() {
   reduced = forcedReduce || (motionQuery.matches && !userMotionEnabled);
@@ -23,7 +22,7 @@ function syncMotion() {
   control.setAttribute('aria-label', motionPaused ? 'Spustit animace' : 'Pozastavit animace');
   control.disabled = forcedReduce;
   control.textContent = motionPaused ? 'Spustit animace' : 'Pozastavit animace';
-  wakeTunnel();
+  document.dispatchEvent(new Event('site-motion-change'));
 }
 syncMotion();
 motionQuery.addEventListener('change', syncMotion);
@@ -114,176 +113,6 @@ $('#copy-message').addEventListener('click', async () => {
   catch { $('#copy-status').textContent = 'Kopírování není v tomto prohlížeči dostupné. Použijte odkaz Otevřít e-mail.'; }
 });
 $('#year').textContent = new Intl.DateTimeFormat('cs', { year: 'numeric', timeZone: 'Europe/Prague' }).format(new Date());
-
-// A lightweight, independently written WebGL picture tunnel.
-// The projection samples a shallow bowl: the middle sits back, edges approach
-// the viewer. UVs remain attached to each quad while dragging and easing.
-async function createTunnel() {
-  const host = $('#tunnel');
-  const canvas = $('#tunnel-canvas');
-  const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: 'low-power' });
-  if (!gl) { useTunnelFallback(); return; }
-  const vertexSource = `attribute vec2 aPosition; attribute vec2 aUv; varying vec2 vUv; varying float vScreen; void main(){ vUv=aUv; vScreen=aPosition.x; gl_Position=vec4(aPosition,0.,1.); }`;
-  const fragmentSource = `precision mediump float;
-    uniform sampler2D uImage; uniform float uVelocity; varying vec2 vUv; varying float vScreen;
-    void main(){
-      vec2 uv=vUv; float edge=smoothstep(.7,1.15,abs(vScreen));
-      float shift=edge*(.0025+min(abs(uVelocity)*.026,.018));
-      float r=texture2D(uImage,uv+vec2(shift,0.)).r;
-      float g=texture2D(uImage,uv).g;
-      float b=texture2D(uImage,uv-vec2(shift,0.)).b;
-      vec2 p=abs(uv-.5)-vec2(.474,.486); float d=length(max(p,0.))+min(max(p.x,p.y),0.)-.014;
-      float alpha=1.-smoothstep(-.002,.002,d);
-      gl_FragColor=vec4(r,g,b,alpha);
-    }`;
-  function shader(type, source) { const value = gl.createShader(type); gl.shaderSource(value, source); gl.compileShader(value); if (!gl.getShaderParameter(value, gl.COMPILE_STATUS)) throw new Error('Shader compilation failed'); return value; }
-  const program = gl.createProgram();
-  gl.attachShader(program, shader(gl.VERTEX_SHADER, vertexSource));
-  gl.attachShader(program, shader(gl.FRAGMENT_SHADER, fragmentSource));
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('Tunnel program could not link');
-  gl.useProgram(program);
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  const position = gl.getAttribLocation(program, 'aPosition');
-  const uv = gl.getAttribLocation(program, 'aUv');
-  gl.enableVertexAttribArray(position); gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 16, 0);
-  gl.enableVertexAttribArray(uv); gl.vertexAttribPointer(uv, 2, gl.FLOAT, false, 16, 8);
-  const velocityUniform = gl.getUniformLocation(program, 'uVelocity');
-  gl.uniform1i(gl.getUniformLocation(program, 'uImage'), 0);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  const art = ['beyond', 'architecture', 'signal', 'digital', 'matter', 'orbit', 'still', 'bloom', 'form', 'connect', 'motion', 'prism'];
-  const textures = await Promise.all(art.map(name => new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => {
-      const texture = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); resolve(texture);
-    };
-    image.onerror = () => reject(new Error(`Could not load artwork: ${name}`));
-    image.src = `assets/concept-${name}.svg`;
-  })));
-  let width = 1, height = 1, offset = .15, target = .15, last = 0, raf = 0;
-  let inView = true, dragging = false, dragStart = 0, previousX = 0, moved = false, lastInput = -Infinity;
-  let pointerId = null;
-  function resize() {
-    const rect = host.getBoundingClientRect(); width = rect.width; height = rect.height;
-    const ratio = Math.min(devicePixelRatio || 1, 1.75);
-    canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
-    gl.viewport(0, 0, canvas.width, canvas.height); draw(0); wake();
-  }
-  const mod = (n, d) => ((n % d) + d) % d;
-  function draw(speed) {
-    gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform1f(velocityUniform, motionPaused ? 0 : speed);
-    const whole = Math.floor(offset), fraction = offset - whole;
-    const mobile = width < 600;
-    const spacing = mobile ? .235 : .171;
-    const baseHeight = mobile ? .52 : .60;
-    const curveHeight = mobile ? .33 : .31;
-    const gap = 3.3 / width;
-    const project = u => u * (.86 + .14 * u * u);
-    for (let i = -9; i <= 9; i++) {
-      const center = (i + fraction) * spacing;
-      if (Math.abs(center) > 1.6) continue;
-      const ul = center - spacing * .5 + gap, ur = center + spacing * .5 - gap;
-      const xl = project(ul), xr = project(ur);
-      const hl = baseHeight + curveHeight * ul * ul, hr = baseHeight + curveHeight * ur * ur;
-      const lift = mobile ? .07 : .015;
-      const vertices = new Float32Array([xl,hl+lift,0,1, xl,-hl+lift,0,0, xr,hr+lift,1,1, xr,-hr+lift,1,0]);
-      gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
-      gl.bindTexture(gl.TEXTURE_2D, textures[mod(i-whole+textures.length*5, textures.length)]);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    }
-    host.dataset.offset = offset.toFixed(3);
-  }
-  function frame(time) {
-    raf = 0;
-    const delta = Math.min(last ? (time-last)/1000 : 1/60, .05); last = time;
-    if (!motionPaused && !dragging && time-lastInput > 1500 && inView) target -= delta * .22;
-    const difference = target-offset;
-    offset += reduced ? difference : difference * (1 - Math.exp(-delta * (dragging ? 22 : 6.5)));
-    draw(difference);
-    if (inView && !document.hidden && (!motionPaused || Math.abs(target-offset) > .0001 || dragging)) raf = requestAnimationFrame(frame);
-  }
-  function wake() { if (inView && !raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
-  wakeTunnel = () => { if (motionPaused) target = offset; wake(); };
-  function advance(amount) { target += amount; lastInput = performance.now(); if (reduced) offset = target; wake(); }
-  host.addEventListener('keydown', event => {
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); advance(event.key === 'ArrowLeft' ? 1 : -1); }
-  });
-  host.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
-    dragging = true; moved = false; dragStart = previousX = event.clientX; pointerId = event.pointerId;
-    target = offset; lastInput = performance.now(); host.setPointerCapture(event.pointerId); wake();
-  });
-  host.addEventListener('pointermove', event => {
-    if (!dragging || event.pointerId !== pointerId) return;
-    moved ||= Math.abs(event.clientX - dragStart) > 5;
-    target += (event.clientX-previousX) / (width < 600 ? 54 : 105);
-    previousX = event.clientX; lastInput = performance.now();
-    if (reduced) offset = target;
-    wake();
-  });
-  function endDrag(event) {
-    if (event.pointerId !== pointerId) return;
-    dragging = false; pointerId = null; lastInput = performance.now();
-    if (host.hasPointerCapture(event.pointerId)) host.releasePointerCapture(event.pointerId);
-    if (!moved) host.focus({ preventScroll: true });
-    wake();
-  }
-  host.addEventListener('pointerup', endDrag); host.addEventListener('pointercancel', endDrag);
-  host.addEventListener('wheel', event => {
-    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) { event.preventDefault(); advance(-event.deltaX/150); }
-  }, { passive: false });
-  canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(raf); raf = 0; inView = false; useTunnelFallback(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else wake(); });
-  if ('IntersectionObserver' in window) new IntersectionObserver(entries => { inView = entries[0].isIntersecting; if (inView) wake(); else { cancelAnimationFrame(raf); raf=0; } }, { rootMargin: '100px' }).observe(host);
-  new ResizeObserver(resize).observe(host);
-  resize(); host.classList.add('ready'); wake();
-}
-function useTunnelFallback() {
-  const host = $('#tunnel');
-  host.classList.remove('ready');
-  host.removeAttribute('tabindex');
-  host.setAttribute('aria-label', 'Galerie grafických konceptů');
-}
-createTunnel().catch(() => useTunnelFallback());
-
-
-// Fine wave paths frame the opening scene. Redraw only when the canvas size changes.
-const field = $('.light-field');
-const paintField = () => {
-  const box = field.getBoundingClientRect();
-  const scale = Math.min(window.devicePixelRatio || 1, 1.5);
-  field.width = Math.round(box.width * scale);
-  field.height = Math.round(box.height * scale);
-  const ctx = field.getContext('2d');
-  if (!ctx) return;
-  const w = box.width, h = box.height;
-  ctx.scale(scale, scale);
-  for (const side of [-1, 1]) {
-    ctx.save();
-    if (side === 1) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-    for (let strand = 0; strand < 106; strand++) {
-      const t = strand / 105, spread = Math.sin(t * Math.PI);
-      const gradient = ctx.createLinearGradient(0, h*.13, w*.34, h*.92);
-      gradient.addColorStop(0, 'rgba(185,240,248,' + (.11 + spread*.28) + ')');
-      gradient.addColorStop(.55, 'rgba(92,197,215,' + (.09 + spread*.19) + ')');
-      gradient.addColorStop(1, 'rgba(35,128,155,0)');
-      ctx.strokeStyle = gradient;
-      ctx.lineWidth = .58;
-      ctx.beginPath();
-      ctx.moveTo(-w*.035, h*(.047 + t*.48));
-      ctx.bezierCurveTo(w*(.10 + t*.01), h*(.47 - t*.14), w*(.22 - t*.10), h*(.77 + t*.04), w*(.37 - t*.07), h*(.91 + t*.12));
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-};
-if ('ResizeObserver' in window) new ResizeObserver(paintField).observe(field);
-else { paintField(); window.addEventListener('resize', paintField); }
 
 (() => {
   const section = document.getElementById('nabidka');

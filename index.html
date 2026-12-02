@@ -10,13 +10,14 @@
   <meta property="og:description" content="Digitální studio z Prahy. Prohlédněte si weby, aplikace a interaktivní projekty.">
   <meta property="og:type" content="website">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/studio/team.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=9a104b122f">
+  <link rel="preload" href="assets/studio/face-poster.webp" as="image">
+  <link rel="stylesheet" href="styles.css?v=ad218af02f">
   <link rel="stylesheet" href="liquid-glass.css?v=2c9eea6d9e">
   <link rel="stylesheet" href="services.css?v=a02dd3439f">
-  <link rel="stylesheet" href="portfolio.css?v=6e3f005981">
+  <link rel="stylesheet" href="portfolio.css?v=6347796404">
   <link rel="stylesheet" href="editorial.css?v=87d356164e">
-  <script src="app.js?v=0664d4f747" defer></script>
+  <script src="app.js?v=3b13e8bf34" defer></script>
+  <script type="module" src="particle-face.js?v=2fadeac971"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Přejít k obsahu</a>
@@ -33,21 +34,21 @@
   </header>
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-light" aria-hidden="true"><canvas class="light-field"></canvas></div>
-      <div class="hero-copy container">
-        <p class="eyebrow hero-label"><span class="status-dot" aria-hidden="true"></span> Digitální studio z Prahy</p>
-        <h1 id="hero-title"><span>Vaše ambice.</span><span>Náš <em>digitální svět.</em></span></h1>
-        <p class="hero-intro">Propojujeme strategii, design a technologie.<br>Stavíme weby a aplikace, se kterými lidé rádi pracují.</p>
-        <div class="hero-actions"><a class="button button-primary glass" href="#kontakt">Proberme váš projekt <span class="arrow-disc" aria-hidden="true">↗</span></a><a class="button button-quiet" href="#realizace"><span class="quiet-icon" aria-hidden="true">↓</span> Prohlédnout realizace</a></div>
-      </div>
-      <div class="reel-shell">
-        <div class="reel-picture"><img src="assets/studio/team.webp" width="1600" height="1067" alt="" fetchpriority="high"><div class="reel-light" aria-hidden="true"></div></div>
-        <div class="tunnel" id="tunnel" tabindex="0" role="region" aria-label="Galerie grafických konceptů. Šipkami lze listovat.">
-          <canvas id="tunnel-canvas" aria-hidden="true"></canvas>
-          <div class="tunnel-fallback" aria-hidden="true"><div class="fallback-track"><img src="assets/concept-beyond.svg" alt=""><img src="assets/concept-digital.svg" alt=""><img src="assets/concept-orbit.svg" alt=""><img src="assets/concept-still.svg" alt=""><img src="assets/concept-architecture.svg" alt=""><img src="assets/concept-bloom.svg" alt=""><img src="assets/concept-beyond.svg" alt=""><img src="assets/concept-digital.svg" alt=""><img src="assets/concept-orbit.svg" alt=""><img src="assets/concept-still.svg" alt=""><img src="assets/concept-architecture.svg" alt=""><img src="assets/concept-bloom.svg" alt=""></div></div>
+      <div class="portrait-stage" id="portrait-stage">
+        <div class="face-frame" aria-hidden="true">
+          <img class="face-poster" src="assets/studio/face-poster.webp" alt="" width="1080" height="1000" fetchpriority="high">
+          <canvas id="particle-face"></canvas>
+        </div>
+        <div class="portrait-layout container">
+          <p class="eyebrow hero-label"><span class="status-dot" aria-hidden="true"></span> Digitální studio z Prahy</p>
+          <h1 id="hero-title"><span class="hero-opening">Vaše<br> ambice.</span> <span class="hero-ending">Náš digitální<br> <em>svět.</em></span></h1>
+          <div class="hero-caption">
+            <p class="hero-intro">Propojujeme strategii, design a technologie.<br>Stavíme weby a aplikace, se kterými lidé rádi pracují.</p>
+            <div class="hero-actions"><a class="button button-primary glass" href="#kontakt">Proberme váš projekt <span class="arrow-disc" aria-hidden="true">↗</span></a><a class="button button-quiet" href="#realizace">Realizace <span aria-hidden="true">↓</span></a></div>
+          </div>
         </div>
       </div>
-      <div class="project-signatures container" aria-label="Výběr z veřejných projektů"><a href="#projekt-mijoli">mijoli</a><a href="#projekt-wheels">Need For Wheels</a><a href="#projekt-alexandra">REZIDENCE <i>Alexandra</i></a><a href="#projekt-zoo">ZOO <i>Sedlec</i></a></div>
+      <div class="project-signatures container" aria-label="Výběr z veřejných projektů"><a href="#projekt-mijoli">mijoli</a><a href="#projekt-wheels">Need For Wheels</a><a href="#projekt-alexandra">REZIDENCE <i>Alexandra</i></a></div>
     </section>
     <section id="o-nas" class="about section container" aria-labelledby="about-title">
       <div class="about-intro reveal"><p class="eyebrow">O studiu</p><div><h2 id="about-title">Jsme Bitrix. <span class="muted">Dáváme tvar značkám, webům a aplikacím.</span></h2><p>Začínáme u lidí, kteří s výsledkem budou pracovat. Podle jejich potřeb vybíráme slova, kreslíme rozhraní a píšeme kód.</p><a class="inline-link" href="#proces">Jak pracujeme <span aria-hidden="true">↗</span></a></div></div>
@@ -136,17 +137,6 @@
             <img src="assets/projects/mijoli.webp" width="1080" height="695" loading="lazy" decoding="async" alt="Produktový výběr v e-shopu Mijoli">
           </div>
         </article>
-        <article class="work-card work-card--wonderland">
-          <div class="work-card-copy">
-            <p class="work-card-type">Kultura · Web festivalu</p>
-            <h3>Wonderland Halloween</h3>
-            <p class="work-card-description">Po večírku v pražské Lucerně se česko-anglický web proměnil v galerii. Každou z 385 fotografií lze otevřít a sdílet vlastním odkazem.</p>
-            <a class="work-link" href="https://wonderlandhalloween.cz/" target="_blank" rel="noopener noreferrer">Prohlédnout galerii <span aria-hidden="true">↗</span></a>
-          </div>
-          <div class="work-card-visual">
-            <img src="assets/projects/wonderland.webp" width="1080" height="695" loading="lazy" decoding="async" alt="Festivalový web Wonderland Halloween s odkazem na fotogalerii">
-          </div>
-        </article>
         <article class="work-card work-card--alexandra">
           <div class="work-card-copy">
             <p class="work-card-type">Reality · Veřejná aplikace</p>
@@ -158,20 +148,9 @@
             <img src="assets/projects/alexandra.webp" width="1080" height="695" loading="lazy" decoding="async" alt="Web Rezidence Alexandra s vizualizací bytového domu v Otrokovicích">
           </div>
         </article>
-        <article class="work-card work-card--zoo">
-          <div class="work-card-copy">
-            <p class="work-card-type">Cestovní ruch · Návštěvnický web</p>
-            <h3>ZOO Sedlec</h3>
-            <p class="work-card-description">Tři jazykové verze spojují atlas zvířat, mapu areálu a program zážitků. Návštěvník tu naplánuje cestu, vybere vstupenku i zvíře k adopci.</p>
-            <a class="work-link" href="https://zoosedlec.cz/cs" target="_blank" rel="noopener noreferrer">Navštívit web zoo <span aria-hidden="true">↗</span></a>
-          </div>
-          <div class="work-card-visual">
-            <img src="assets/projects/zoo.webp" width="1080" height="695" loading="lazy" decoding="async" alt="Zimní úvod návštěvnického webu ZOO Sedlec">
-          </div>
-        </article>
         </div>
         <details class="work-catalog" id="prehled-projektu">
-          <summary><span>Přehled všech realizací</span><span class="work-count">28</span><span class="work-expand" aria-hidden="true"></span></summary>
+          <summary><span>Přehled všech realizací</span><span class="work-count">24</span><span class="work-expand" aria-hidden="true"></span></summary>
           <div class="work-catalog-content">
 <div id="catalog-tools" class="catalog-tools" hidden><label>Najít projekt<input id="project-query" type="search" placeholder="Název nebo funkce"></label><label>Typ projektu<select id="project-kind"><option value="">Všechny projekty</option><option value="web">Weby</option><option value="app">Aplikace</option><option value="shop">E-shopy</option></select></label><p id="project-count" role="status"></p></div>
 <article class="catalog-row" data-kind="app" id="projekt-alvah-konfiguratory">
@@ -203,11 +182,6 @@
   <div><h4>DogLand 2026</h4><span class="project-type">Festival · Veřejná ukázka ročníku</span></div>
   <p>Program lze procházet podle dnů a zón. Praktické informace pomáhají naplánovat návštěvu a zájemci o partnerství si mohou sestavit e-mailovou poptávku.</p>
   <a class="catalog-link" href="https://majkpowa.github.io/Dogland-preview/" target="_blank" rel="noopener noreferrer" aria-label="Otevřít DogLand 2026">Otevřít ↗</a>
-</article>
-<article class="catalog-row" data-kind="web" id="projekt-erofest">
-  <div><h4>EroFest 2027</h4><span class="project-type">Festival · Eventový web 18+</span></div>
-  <p>Česká a anglická verze nabízí program po dnech, festivalové zóny, vstupenky, galerii, podcast a archiv ročníků. Vystavovatelé zde najdou podklady a přihlášku.</p>
-  <a class="catalog-link" href="https://erofest.cz/" target="_blank" rel="noopener noreferrer" aria-label="Otevřít EroFest 2027">Otevřít ↗</a>
 </article>
 <article class="catalog-row" data-kind="web" id="projekt-flach">
   <div><h4>FLACH</h4><span class="project-type">Koupelnové studio · Veřejná ukázka</span></div>
@@ -259,11 +233,6 @@
   <p>Po potvrzení věku se otevře produktový katalog s detaily a nákupním košíkem. Pro obchodní partnery má web samostatnou sekci věnovanou distribuci.</p>
   <a class="catalog-link" href="https://packmasters.cz/" target="_blank" rel="noopener noreferrer" aria-label="Otevřít Pack Masters">Otevřít ↗</a>
 </article>
-<article class="catalog-row" data-kind="web" id="projekt-penzion-zoo">
-  <div><h4>Penzion Zoo Mikulov</h4><span class="project-type">Ubytování · Web s poptávkou pobytu</span></div>
-  <p>Tři jazykové verze nabízejí pokoje s fotogalerií, ceníkem a přehledem zážitků. Čtyřkroková poptávka spojuje výběr termínu a pokoje s kontaktem a závěrečným souhrnem.</p>
-  <a class="catalog-link" href="https://penzionzoo.cz/cs" target="_blank" rel="noopener noreferrer" aria-label="Otevřít Penzion Zoo Mikulov">Otevřít ↗</a>
-</article>
 <article class="catalog-row" data-kind="shop" id="projekt-pizza-club">
   <div><h4>Pizza Club Neapol</h4><span class="project-type">Gastronomie · Online objednávky</span></div>
   <p>České a anglické menu propojuje jednotlivé pizzy se složením a alergeny. Zákazník si upraví objednávku v košíku a zvolí vyzvednutí v centru Prahy nebo rozvoz.</p>
@@ -293,16 +262,6 @@
   <div><h4>Vigvam Resort</h4><span class="project-type">Ubytování · Veřejný návrh</span></div>
   <p>Česká a anglická verze propojují mapu areálu s fotogaleriemi ubytování a orientačním prostorovým modelem. Pro pobyty, svatby a firemní akce připraví samostatnou e-mailovou poptávku.</p>
   <a class="catalog-link" href="https://majkpowa.github.io/vigvam-resort/" target="_blank" rel="noopener noreferrer" aria-label="Otevřít Vigvam Resort">Otevřít ↗</a>
-</article>
-<article class="catalog-row" data-kind="web" id="projekt-wonderland">
-  <div><h4>Wonderland Halloween</h4><span class="project-type">Festival · Eventový web</span></div>
-  <p>Českou a anglickou verzi festivalového webu propojují videa a animace. Galerie 385 fotografií umožňuje otevřít konkrétní záběr a sdílet na něj přímý odkaz.</p>
-  <a class="catalog-link" href="https://wonderlandhalloween.cz/" target="_blank" rel="noopener noreferrer" aria-label="Otevřít Wonderland Halloween">Otevřít ↗</a>
-</article>
-<article class="catalog-row" data-kind="web" id="projekt-zoo">
-  <div><h4>ZOO Sedlec u Mikulova</h4><span class="project-type">Cestovní ruch · Návštěvnický web</span></div>
-  <p>Česká, anglická a německá verze spojují atlas zvířat s mapou areálu, kalendářem akcí a informacemi o vstupenkách. Zájemci najdou také nabídku zážitků a možnosti adopce zvířat.</p>
-  <a class="catalog-link" href="https://zoosedlec.cz/cs" target="_blank" rel="noopener noreferrer" aria-label="Otevřít ZOO Sedlec u Mikulova">Otevřít ↗</a>
 </article>
 <article class="catalog-row" data-kind="web" id="projekt-cista-reseni">
   <div><h4>Čistá řešení</h4><span class="project-type">Vodohospodářství · Firemní web</span></div>
@@ -391,7 +350,7 @@
 
 <footer class="site-footer"><div class="container">
   <div class="footer-top"><a class="wordmark" href="#main" aria-label="Bitrix Agency — zpět nahoru">bitrix<i>.</i><small>agency</small></a><nav aria-label="Navigace v patičce"><a href="#o-nas">Studio</a><a href="#nabidka">Služby</a><a href="#realizace">Realizace</a><a href="#kontakt">Kontakt</a></nav><button type="button" id="motion-toggle" aria-pressed="false">Pozastavit animace</button></div>
-  <div class="footer-bottom"><span>© <span id="year">2026</span> Bitrix Agency</span><span>Bitrix s.r.o. · IČO 09585231 · DIČ CZ09585231</span><a href="https://www.google.com/maps/search/?api=1&amp;query=Na+Folimance+2155%2F15+Praha" target="_blank" rel="noopener noreferrer">Na Folimance 2155/15, 120 00 Praha ↗</a></div>
+  <div class="footer-bottom"><span>© <span id="year">2026</span> Bitrix Agency</span><a href="assets/studio/face-credit.txt">Autor 3D portrétu</a><span>Bitrix s.r.o. · IČO 09585231 · DIČ CZ09585231</span><a href="https://www.google.com/maps/search/?api=1&amp;query=Na+Folimance+2155%2F15+Praha" target="_blank" rel="noopener noreferrer">Na Folimance 2155/15, 120 00 Praha ↗</a></div>
   <div class="footer-sign" aria-hidden="true">bitrix<b>.</b></div></div></footer>
 
 <dialog id="service-dialog" class="service-dialog" aria-labelledby="dialog-title"><button class="dialog-close glass" aria-label="Zavřít detail služby">×</button><p class="eyebrow">BITRIX AGENCY / CO DĚLÁME</p><h2 id="dialog-title"></h2><p id="dialog-description"></p><ul id="dialog-items"></ul><a href="#kontakt" id="dialog-contact" class="button glass button-primary">Proberme vaše zadání <span aria-hidden="true">↗</span></a></dialog>
