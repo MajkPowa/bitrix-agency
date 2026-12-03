@@ -73,6 +73,13 @@ a:hover .arrow-disc { transform: rotate(12deg); }
 .face-frame canvas { opacity: 0; }
 .face-frame.is-live canvas { opacity: 1; }
 .face-frame.is-live .face-poster { opacity: 0; }
+.portrait-light-only .face-frame.has-pointer-light::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle 7rem at var(--light-x) var(--light-y), #dcffff 5%, #62e2f4b0 45%, transparent 100%);
+  -webkit-mask: url("assets/studio/face-poster.webp") center / 100% 100% no-repeat;
+  mask: url("assets/studio/face-poster.webp") center / 100% 100% no-repeat;
+}
+.portrait-motion { pointer-events: auto; min-height: 2.5rem; padding: .3rem 0; color: #b2eaf0; font-size: .8rem; text-decoration: underline; text-underline-offset: .25em; }
 .portrait-layout { position: relative; height: 100%; max-width: 88rem; pointer-events: none; }
 .hero-label { position: absolute; top: 22%; left: 0; border-radius: var(--pill); color: #b7d9de; background: #0e2228c9; font-size: .62rem; }
 .hero-label::before { display: none; }

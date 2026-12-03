@@ -6,22 +6,30 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const params = new URLSearchParams(location.search);
 const forcedReduce = params.get('reduce') === '1';
-let userMotionEnabled = params.get('motion') === 'full' && !forcedReduce;
-let userPaused = false;
-let reduced = motionQuery.matches || forcedReduce;
-let motionPaused = reduced;
+let motionChoice = null;
+try { motionChoice = sessionStorage.getItem('bitrix-motion'); } catch { /* Optional tab preference. */ }
+if (params.get('motion') === 'full') motionChoice = 'play';
+let motionPaused;
+const footerMotion = $('#motion-toggle');
+const heroMotion = $('#portrait-motion');
+let heroControlUsed = false;
 
 function syncMotion() {
-  reduced = forcedReduce || (motionQuery.matches && !userMotionEnabled);
-  motionPaused = reduced || userPaused;
+  const systemReduced = motionQuery.matches && motionChoice !== 'play';
+  motionPaused = forcedReduce || systemReduced || motionChoice === 'pause';
   document.body.classList.toggle('reduce-motion', motionPaused);
   document.body.classList.toggle('allow-motion', !motionPaused);
+  document.body.classList.toggle('portrait-light-only', systemReduced && !forcedReduce && motionChoice !== 'pause');
   document.documentElement.style.scrollBehavior = motionPaused ? 'auto' : '';
-  const control = $('#motion-toggle');
-  control.setAttribute('aria-pressed', String(motionPaused));
-  control.setAttribute('aria-label', motionPaused ? 'Spustit animace' : 'Pozastavit animace');
-  control.disabled = forcedReduce;
-  control.textContent = motionPaused ? 'Spustit animace' : 'Pozastavit animace';
+  const label = motionPaused ? 'Spustit animace' : 'Pozastavit animace';
+  footerMotion.setAttribute('aria-pressed', String(motionPaused));
+  footerMotion.setAttribute('aria-label', label);
+  footerMotion.disabled = forcedReduce;
+  footerMotion.textContent = label;
+  if (heroMotion) {
+    heroMotion.hidden = forcedReduce || !(motionQuery.matches || motionPaused || heroControlUsed);
+    heroMotion.textContent = label;
+  }
   document.dispatchEvent(new Event('site-motion-change'));
 }
 syncMotion();
@@ -39,11 +47,14 @@ for (const action of $$('.button.glass, .hero-actions .text-link.glass')) {
   });
   action.addEventListener('pointerleave', () => action.style.removeProperty('--glint-x'));
 }
-$('#motion-toggle').addEventListener('click', () => {
-  if (motionPaused) { userMotionEnabled = true; userPaused = false; }
-  else { userMotionEnabled = false; userPaused = true; }
+function toggleMotion(event) {
+  if (event.currentTarget === heroMotion) heroControlUsed = true;
+  motionChoice = motionPaused ? 'play' : 'pause';
+  try { sessionStorage.setItem('bitrix-motion', motionChoice); } catch { /* Works without storage. */ }
   syncMotion();
-});
+}
+footerMotion.addEventListener('click', toggleMotion);
+heroMotion?.addEventListener('click', toggleMotion);
 
 const header = $('#site-header');
 let scrollQueued = false;

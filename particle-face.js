@@ -1,3 +1,5 @@
+import { createPosterRenderer } from './particle-fallback.js?v=ef83a31cbb';
+
 // A surface sample stores position and normal as six normalized signed shorts.
 const vertexSource = `
   precision highp float;
@@ -23,8 +25,8 @@ const vertexSource = `
 
   void main() {
     float seed = hash(position);
-    float yaw = .59 + .022 * sin(seconds * .31);
-    float lift = .36 + .012 * sin(seconds * .25);
+    float yaw = .59 + .043 * sin(seconds * .50);
+    float lift = .36 + .021 * sin(seconds * .40);
     vec3 p = pose(position, yaw, lift);
     vec3 n = normalize(pose(normal, yaw, lift));
     float perspective = 1.0 / (1.0 - p.z * .065);
@@ -79,7 +81,10 @@ function compile(gl, type, source) {
 }
 
 async function createPointRenderer(canvas) {
-  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power' });
+  const gl = canvas.getContext('webgl', {
+    alpha: true, antialias: false, depth: false,
+    powerPreference: 'low-power', failIfMajorPerformanceCaveat: true
+  });
   if (!gl) throw new Error('WebGL unavailable');
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]]) {
@@ -132,8 +137,9 @@ async function createPointRenderer(canvas) {
 function mountPortrait(stage) {
   const frame = stage.querySelector('.face-frame');
   const poster = frame.querySelector('img');
-  let canvas = frame.querySelector('canvas');
-  let renderer, loading, isFlat = false, inView = true, request = 0, previous = 0;
+  const flatCanvas = frame.querySelector('canvas');
+  let canvas = flatCanvas;
+  let renderer, started = false, inView = true, request = 0, previous = 0;
   let width = 0, height = 0, density = 1;
   let targetX = 0, targetY = 0, targetStrength = 0;
   const state = { x: 0, y: 0, strength: 0, time: 0 };
@@ -163,39 +169,56 @@ function mountPortrait(stage) {
     if (!targetStrength && state.strength < .002) state.strength = 0;
     renderer.draw(state);
     frame.classList.add('is-live');
-    if (!isFlat || targetStrength || state.strength) wake();
+    wake();
   }
 
   function wake() {
     if (enabled() && renderer && !request) request = requestAnimationFrame(tick);
   }
 
-  async function fallback() {
-    frame.classList.remove('is-live');
-    // A canvas with a WebGL context cannot also provide a 2D context.
-    const fresh = document.createElement('canvas');
-    fresh.id = canvas.id;
-    canvas.replaceWith(fresh);
-    canvas = fresh;
-    const [module] = await Promise.all([import('./particle-fallback.js'), poster.decode()]);
-    isFlat = true;
-    return module.createPosterRenderer(canvas, poster);
-  }
-
-  async function initialize() {
-    try {
-      renderer = await createPointRenderer(canvas);
-      canvas.addEventListener('webglcontextlost', async event => {
-        event.preventDefault();
-        renderer = null;
-        try { renderer = await fallback(); resize(); }
-        catch { frame.classList.remove('is-live'); }
-      }, { once: true });
-    } catch { renderer = await fallback(); }
+  function activate(nextCanvas, nextRenderer) {
+    if (canvas !== nextCanvas) {
+      nextCanvas.id = canvas.id;
+      canvas.removeAttribute('id');
+      canvas.replaceWith(nextCanvas);
+      canvas = nextCanvas;
+    }
+    renderer = nextRenderer;
     resize();
   }
 
+  function initialize() {
+    started = true;
+    const gpuCanvas = document.createElement('canvas');
+    let gpuLost = false;
+    async function startFlat() {
+      if (!poster.complete || !poster.naturalWidth) await poster.decode();
+      if (canvas === gpuCanvas && !gpuLost) return;
+      activate(flatCanvas, createPosterRenderer(flatCanvas, poster));
+    }
+    function usePoster() {
+      // The image remains visible even if the browser blocks both canvas contexts.
+      if (!renderer) frame.classList.remove('is-live');
+    }
+    // The local image can respond immediately, including while the 3D scan loads.
+    startFlat().catch(usePoster);
+    gpuCanvas.addEventListener('webglcontextlost', event => {
+      event.preventDefault();
+      gpuLost = true;
+      if (canvas !== gpuCanvas) return;
+      renderer = null;
+      usePoster();
+      startFlat().catch(usePoster);
+    }, { once: true });
+    createPointRenderer(gpuCanvas).then(gpu => {
+      if (gpuLost) return;
+      activate(gpuCanvas, gpu);
+      flatCanvas.width = flatCanvas.height = 1;
+    }).catch(usePoster);
+  }
+
   function sync() {
+    frame.classList.remove('has-pointer-light');
     if (!enabled()) {
       cancelAnimationFrame(request);
       request = 0; previous = 0;
@@ -203,20 +226,29 @@ function mountPortrait(stage) {
       if (document.body.classList.contains('reduce-motion')) frame.classList.remove('is-live');
       return;
     }
-    if (!loading) loading = initialize().catch(() => frame.classList.remove('is-live'));
+    if (!started) initialize();
     wake();
   }
 
   function move(event) {
-    if (!enabled()) return;
+    const lightOnly = document.body.classList.contains('portrait-light-only');
+    if (!lightOnly && !enabled()) return;
     const bounds = frame.getBoundingClientRect();
     const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
+    const inside = x >= 0 && x <= bounds.width && y >= 0 && y <= bounds.height;
+    if (lightOnly) {
+      frame.style.setProperty('--light-x', x + 'px');
+      frame.style.setProperty('--light-y', y + 'px');
+      frame.classList.toggle('has-pointer-light', inside);
+      return;
+    }
     if (!targetStrength && state.strength < .12) { state.x = x; state.y = y; }
     targetX = x; targetY = y;
-    targetStrength = x >= 0 && x <= bounds.width && y >= 0 && y <= bounds.height ? 1 : 0;
+    targetStrength = inside ? 1 : 0;
     wake();
   }
-  function release() { targetStrength = 0; wake(); }
+  function release() { frame.classList.remove('has-pointer-light'); targetStrength = 0; wake(); }
+  stage.addEventListener('pointerenter', move, { passive: true });
   stage.addEventListener('pointermove', move, { passive: true });
   stage.addEventListener('pointerdown', move, { passive: true });
   stage.addEventListener('pointerleave', release);
@@ -224,6 +256,7 @@ function mountPortrait(stage) {
   stage.addEventListener('pointerup', event => { if (event.pointerType !== 'mouse') release(); });
   document.addEventListener('site-motion-change', sync);
   document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pageshow', sync);
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(frame);
   else window.addEventListener('resize', resize);
   if ('IntersectionObserver' in window) {
